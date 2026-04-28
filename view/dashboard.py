@@ -14,8 +14,13 @@ from model.ConnDB import ConnDB
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+import matplotlib
 import pandas as pd
 from collections import Counter
+
+# 设置Matplotlib支持中文
+matplotlib.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'SimSun', 'KaiTi', 'Arial Unicode MS']
+matplotlib.rcParams['axes.unicode_minus'] = False  # 解决负号显示问题
 
 
 class DashboardFrame(Frame):
