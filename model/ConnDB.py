@@ -2,16 +2,19 @@
 """
 @Time: 2022/4/27 20:08 
 @Author: Marigold
-@Version: 0.0.0
-@Description：数据库连接封装类
+@Version: 0.0.1
+@Description：Excel数据操作封装类（替代原来的SQLServer连接）
 @WeChat Account: Marigold
 """
-import pymssql
+from model.ExcelDB import ExcelDB
 
 
 class ConnDB(object):
     def __init__(self, as_dict=True):
         super(ConnDB, self).__init__()
+        self.as_dict = as_dict
+        self.excel_db = ExcelDB(as_dict=as_dict)
+        # 为了保持接口兼容，保留这些属性但不使用
         self.server = "127.0.0.1"
         self.port = "1433"
         self.user = "sa"
@@ -19,29 +22,11 @@ class ConnDB(object):
         self.charset = "utf-8"
         self.database = "EIMS"
         self.autocommit = True
-        self.as_dict = as_dict
+        
+        # 为了保持close方法的兼容性
+        self.conn = True
+        self.cur = True
 
-    def __GetConnect(self):
-        """
-        得到连接信息
-        返回: conn.cursor()
-        """
-        if not self.database:
-            raise (NameError, "没有设置数据库信息")
-        self.conn = pymssql.connect(server=self.server, port=self.port, user=self.user, password=self.password,
-                                    database=self.database, autocommit=self.autocommit, charset='cp936')
-        self.cur = self.conn.cursor(as_dict=self.as_dict)
-        if not self.cur:
-            raise (NameError, "连接数据库失败")
-        else:
-            return self.cur
-
-    """
-    增加一条记录
-    """
-    """
-    执行查询语句
-    """
     def ExecQuery(self, sql, args=(), restype="all"):
         """
         执行查询语句
@@ -51,21 +36,8 @@ class ConnDB(object):
                 for (id,NickName) in resList:
                     print str(id),NickName
         """
-        cur = self.__GetConnect()
-        # 执行sql语句
-        cur.execute(sql, args)
-        # 获取数据
-        if restype == "one":
-            resList = cur.fetchone()  # 获取一条数据
-        elif isinstance(restype, int):
-            resList = cur.fetchmany(int(restype))  # 自定义获取数据
-        else:
-            resList = cur.fetchall()
-        return resList
+        return self.excel_db.ExecQuery(sql, args, restype)
 
-    """
-    执行非查询语句
-    """
     def ExecNonQuery(self, sql, args=()):
         """
         执行非查询语句
@@ -76,20 +48,11 @@ class ConnDB(object):
             self.conn.commit()
             self.conn.close()
         """
-        cur = self.__GetConnect()
-        # try:
-        cur.execute(sql.encode("gbk"), args)
-        self.conn.commit()
-        # except Exception as e:
-        #     self.conn.rollback()
-        #     print(str(e))
-    """
-    关闭数据库连接
-    """
+        self.excel_db.ExecNonQuery(sql, args)
+
     def close(self):
-        # 如果数据打开，则关闭；否则没有操作
-        if self.conn and self.cur:
-            self.cur.close()
-            self.conn.close()
-            return True
-        raise Exception("not conn and cur")
+        """
+        关闭连接（Excel操作中不需要，保留接口兼容性）
+        """
+        self.excel_db.close()
+        return True
