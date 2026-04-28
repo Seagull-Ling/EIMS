@@ -16,6 +16,7 @@ class ExcelDB(object):
         super(ExcelDB, self).__init__()
         self.as_dict = as_dict
         self.excel_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'eims_data.xlsx')
+        self._header_row_idx = 1  # 默认表头在第1行
         
         # 确保数据目录存在
         data_dir = os.path.dirname(self.excel_path)
@@ -67,17 +68,49 @@ class ExcelDB(object):
         wb.save(self.excel_path)
     
     def _get_worksheet(self, table_name):
-        """获取指定工作表"""
+        """获取指定工作表（忽略大小写）"""
         wb = load_workbook(self.excel_path)
-        if table_name not in wb.sheetnames:
-            raise Exception(f"工作表 {table_name} 不存在")
-        return wb, wb[table_name]
+        
+        # 忽略大小写查找工作表
+        target_name = table_name.lower()
+        for sheet_name in wb.sheetnames:
+            if sheet_name.lower() == target_name:
+                return wb, wb[sheet_name]
+        
+        raise Exception(f"工作表 {table_name} 不存在")
     
     def _get_headers(self, ws):
-        """获取表头"""
+        """获取表头（智能查找表头行）"""
+        # 首先检查第1行是否是表头
         headers = []
         for cell in ws[1]:
             headers.append(cell.value)
+        
+        # 检查第1行是否包含有效的表头关键字
+        valid_keywords = ['user_id', 'patient_id', 'hospital_id', 'worker_id', 'medical_supplies_id']
+        has_valid_header = False
+        for header in headers:
+            if header in valid_keywords:
+                has_valid_header = True
+                break
+        
+        if has_valid_header:
+            return headers
+        
+        # 如果第1行不是表头，查找包含有效表头的行
+        for row_idx in range(2, min(ws.max_row + 1, 10)):  # 只检查前10行
+            row_headers = []
+            for cell in ws[row_idx]:
+                row_headers.append(cell.value)
+            
+            # 检查这一行是否包含有效的表头关键字
+            for header in row_headers:
+                if header in valid_keywords:
+                    # 记录表头行索引
+                    self._header_row_idx = row_idx
+                    return row_headers
+        
+        # 如果找不到有效的表头，返回第1行
         return headers
     
     def _row_to_dict(self, row, headers):
@@ -126,7 +159,10 @@ class ExcelDB(object):
                 else:
                     condition_parts = [where_part]
                 
-                for i, part in enumerate(condition_parts):
+                # 使用单独的计数器跟踪占位符位置
+                arg_index = 0
+                
+                for part in condition_parts:
                     part = part.strip()
                     if '=' in part:
                         eq_index = part.find('=')
@@ -135,8 +171,9 @@ class ExcelDB(object):
                         
                         # 处理占位符
                         if '%s' in value or '?' in value:
-                            if i < len(args):
-                                value = args[i]
+                            if arg_index < len(args):
+                                value = args[arg_index]
+                                arg_index += 1
                         else:
                             # 移除引号
                             value = value.replace("'", "").replace('"', '')
@@ -165,9 +202,10 @@ class ExcelDB(object):
             # 获取表头
             headers = self._get_headers(ws)
             
-            # 查询数据
+            # 查询数据（从表头行的下一行开始）
             results = []
-            for row_idx in range(2, ws.max_row + 1):
+            start_row = self._header_row_idx + 1
+            for row_idx in range(start_row, ws.max_row + 1):
                 row_data = [cell.value for cell in ws[row_idx]]
                 
                 # 检查条件

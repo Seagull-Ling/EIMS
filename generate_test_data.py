@@ -22,11 +22,8 @@ def generate_test_data():
     if not os.path.exists(data_dir):
         os.makedirs(data_dir)
     
-    # 创建或加载Excel文件
-    if os.path.exists(excel_path):
-        wb = load_workbook(excel_path)
-    else:
-        wb = Workbook()
+    # 创建新的Excel文件
+    wb = Workbook()
     
     # 定义虚拟数据
     # 姓氏
@@ -94,12 +91,13 @@ def generate_test_data():
         ws_user.title = 'myUser'
     else:
         ws_user = wb['myUser']
-        # 清空数据（保留表头）
-        if ws_user.max_row > 1:
-            ws_user.delete_rows(2, ws_user.max_row - 1)
     
-    if ws_user.max_row == 1 and ws_user[1][0].value != 'user_id':
-        ws_user.append(['user_id', 'username', 'password', 'is_deleted'])
+    # 清空所有行（包括表头）
+    if ws_user.max_row >= 1:
+        ws_user.delete_rows(1, ws_user.max_row)
+    
+    # 添加表头
+    ws_user.append(['user_id', 'username', 'password', 'is_deleted'])
     
     # 添加默认用户
     ws_user.append([1, 'admin', '123456', 0])
@@ -109,12 +107,13 @@ def generate_test_data():
         ws_hospital = wb.create_sheet('hospital')
     else:
         ws_hospital = wb['hospital']
-        # 清空数据（保留表头）
-        if ws_hospital.max_row > 1:
-            ws_hospital.delete_rows(2, ws_hospital.max_row - 1)
     
-    if ws_hospital.max_row == 1 and ws_hospital[1][0].value != 'hospital_id':
-        ws_hospital.append(['hospital_id', 'hospital_name', 'hospital_address', 'hospital_tel', 'is_deleted'])
+    # 清空所有行（包括表头）
+    if ws_hospital.max_row >= 1:
+        ws_hospital.delete_rows(1, ws_hospital.max_row)
+    
+    # 添加表头
+    ws_hospital.append(['hospital_id', 'hospital_name', 'hospital_address', 'hospital_tel', 'is_deleted'])
     
     # 添加医院数据
     for i, hospital in enumerate(hospitals, 1):
@@ -125,12 +124,13 @@ def generate_test_data():
         ws_worker = wb.create_sheet('worker')
     else:
         ws_worker = wb['worker']
-        # 清空数据（保留表头）
-        if ws_worker.max_row > 1:
-            ws_worker.delete_rows(2, ws_worker.max_row - 1)
     
-    if ws_worker.max_row == 1 and ws_worker[1][0].value != 'worker_id':
-        ws_worker.append(['worker_id', 'worker_name', 'worker_position', 'worker_tel', 'hospital_id', 'is_deleted'])
+    # 清空所有行（包括表头）
+    if ws_worker.max_row >= 1:
+        ws_worker.delete_rows(1, ws_worker.max_row)
+    
+    # 添加表头
+    ws_worker.append(['worker_id', 'worker_name', 'worker_position', 'worker_tel', 'hospital_id', 'is_deleted'])
     
     # 添加工作人员数据
     for i, worker in enumerate(workers, 1):
@@ -141,12 +141,13 @@ def generate_test_data():
         ws_medical = wb.create_sheet('medical_supplies')
     else:
         ws_medical = wb['medical_supplies']
-        # 清空数据（保留表头）
-        if ws_medical.max_row > 1:
-            ws_medical.delete_rows(2, ws_medical.max_row - 1)
     
-    if ws_medical.max_row == 1 and ws_medical[1][0].value != 'medical_supplies_id':
-        ws_medical.append(['medical_supplies_id', 'supplies_name', 'supplies_type', 'supplies_quantity', 'hospital_id', 'is_deleted'])
+    # 清空所有行（包括表头）
+    if ws_medical.max_row >= 1:
+        ws_medical.delete_rows(1, ws_medical.max_row)
+    
+    # 添加表头
+    ws_medical.append(['medical_supplies_id', 'supplies_name', 'supplies_type', 'supplies_quantity', 'hospital_id', 'is_deleted'])
     
     # 添加医疗物资数据
     for i, supply in enumerate(supplies, 1):
@@ -157,14 +158,15 @@ def generate_test_data():
         ws_patient = wb.create_sheet('patient')
     else:
         ws_patient = wb['patient']
-        # 清空数据（保留表头）
-        if ws_patient.max_row > 1:
-            ws_patient.delete_rows(2, ws_patient.max_row - 1)
     
-    if ws_patient.max_row == 1 and ws_patient[1][0].value != 'patient_id':
-        ws_patient.append(['patient_id', 'patient_name', 'patient_tel', 'patient_birth', 'patient_place', 
-                           'is_enter', 'diagnosis', 'level', 'admission_time', 'confirmed_time', 
-                           'is_recovery', 'hospital_id', 'worker_id', 'medical_supplies_id', 'is_deleted'])
+    # 清空所有行（包括表头）
+    if ws_patient.max_row >= 1:
+        ws_patient.delete_rows(1, ws_patient.max_row)
+    
+    # 添加表头
+    ws_patient.append(['patient_id', 'patient_name', 'patient_tel', 'patient_birth', 'patient_place', 
+                       'is_enter', 'diagnosis', 'level', 'admission_time', 'confirmed_time', 
+                       'is_recovery', 'hospital_id', 'worker_id', 'medical_supplies_id', 'is_deleted'])
     
     # 生成1000条病例数据
     start_date = datetime(2022, 1, 1)
